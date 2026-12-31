@@ -5,26 +5,84 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Iraq Jobs</title>
 <style>
-  body{font-family:sans-serif;margin:0;background:#f3f6f8;text-align:center}
-  header{background:#0b6e4f;color:#fff;padding:24px}
-  .card{background:#fff;margin:16px;padding:20px;border-radius:16px}
-  button{background:#0b6e4f;color:#fff;border:0;border-radius:10px;padding:12px 24px;font-size:16px}
+body{font-family:sans-serif;margin:0;background:#f3f6f8;color:#17252a}
+header{background:#0b6e4f;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:22px}
+input,select{box-sizing:border-box;width:100%;padding:12px;margin-top:8px;border:1px solid #ccd;border-radius:10px;font-size:16px;background:#fff;color:#17252a}
+main{padding:12px}
+.card{background:#fff;margin-top:12px;padding:16px;border-radius:14px}
+button{background:#fff;color:#0b6e4f;border:0;border-radius:8px;padding:8px 14px}
+summary{color:#0b6e4f;margin-top:8px}
+a{color:#0b6e4f}
 </style>
 </head>
 <body>
-<header><h1>Iraq Jobs</h1></header>
-<div class="card">
-  <h2 id="t">أهلاً بك في وظائف العراق</h2>
-  <button onclick="toggle()" id="b">English</button>
-</div>
+<header><h1>Iraq Jobs</h1><button id="lang">English</button></header>
+<main>
+<input id="q" type="search">
+<select id="gov"></select>
+<select id="cat"></select>
+<div id="list"></div>
+</main>
 <script>
-function toggle(){
-  const ar = document.documentElement.lang === 'ar';
-  document.documentElement.lang = ar ? 'en' : 'ar';
-  document.documentElement.dir = ar ? 'ltr' : 'rtl';
-  t.textContent = ar ? 'Welcome to Iraq Jobs' : 'أهلاً بك في وظائف العراق';
-  b.textContent = ar ? 'العربية' : 'English';
+const URL_ = 'https://hpmoklovrkbcwyrkocuh.supabase.co';
+const KEY = 'sb_publishable_I1UJkBTPpRbG_34d_AGTXg_8TBGsZpv';
+const GOVS = [['بغداد','Baghdad'],['البصرة','Basra'],['نينوى','Nineveh'],['أربيل','Erbil'],['السليمانية','Sulaymaniyah'],['دهوك','Duhok'],['حلبجة','Halabja'],['كركوك','Kirkuk'],['الأنبار','Anbar'],['بابل','Babil'],['كربلاء','Karbala'],['النجف','Najaf'],['واسط','Wasit'],['ديالى','Diyala'],['صلاح الدين','Salah al-Din'],['ذي قار','Dhi Qar'],['ميسان','Maysan'],['المثنى','Muthanna'],['القادسية','Qadisiyah']];
+const CATS = [['محاسبة','Accounting'],['هندسة','Engineering'],['طب وصحة','Health'],['تعليم','Education'],['تقنية المعلومات','IT'],['مبيعات وتسويق','Sales & Marketing'],['إدارة','Administration'],['سائقين','Drivers'],['أخرى','Other']];
+const T = {ar:['ابحث عن وظيفة أو شركة','كل المحافظات','كل التخصصات','التفاصيل وطريقة التقديم','لا توجد وظائف','تعذر تحميل الوظائف','جاري التحميل...','التقديم: '],
+           en:['Search job or company','All governorates','All categories','Details and how to apply','No jobs found','Could not load jobs','Loading...','Apply: ']};
+const $ = id => document.getElementById(id);
+const esc = s => String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let lang = 'ar', jobs = [], state = 6;
+
+function options(el, list, all){
+  const old = el.value;
+  el.innerHTML = '<option value="">' + all + '</option>' +
+    list.map(x => '<option value="' + x[0] + '">' + x[lang==='ar'?0:1] + '</option>').join('');
+  el.value = old;
 }
+function label(list, v){
+  const f = list.find(x => x[0] === v);
+  return f ? f[lang==='ar'?0:1] : v;
+}
+function apply(v){
+  const s = esc(v);
+  if (/^https?:\/\//.test(v)) return '<a href="' + s + '">' + s + '</a>';
+  if (v.includes('@')) return '<a href="mailto:' + s + '">' + s + '</a>';
+  if (/^[+\d\s]+$/.test(v)) return '<a href="tel:' + s + '">' + s + '</a>';
+  return s;
+}
+function show(){
+  const t = T[lang], q = $('q').value.trim().toLowerCase();
+  if (state) { $('list').innerHTML = '<div class="card">' + t[state] + '</div>'; return; }
+  const found = jobs.filter(j =>
+    (!$('gov').value || j.governorate === $('gov').value) &&
+    (!$('cat').value || j.category === $('cat').value) &&
+    [j.title_ar, j.title_en, j.company].join(' ').toLowerCase().includes(q));
+  $('list').innerHTML = found.map(j => {
+    const title = lang==='ar' ? j.title_ar : (j.title_en || j.title_ar);
+    const desc = lang==='ar' ? j.description_ar : (j.description_en || j.description_ar);
+    return '<div class="card"><h3>' + esc(title) + '</h3><div>' + esc(j.company) + ' • ' +
+      esc(label(GOVS, j.governorate)) + ' • ' + esc(label(CATS, j.category)) + '</div>' +
+      '<details><summary>' + t[3] + '</summary><p>' + esc(desc) + '</p><p>' + t[7] + apply(j.apply_method) + '</p></details></div>';
+  }).join('') || '<div class="card">' + t[4] + '</div>';
+}
+function setup(){
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang==='ar' ? 'rtl' : 'ltr';
+  $('lang').textContent = lang==='ar' ? 'English' : 'العربية';
+  $('q').placeholder = T[lang][0];
+  options($('gov'), GOVS, T[lang][1]);
+  options($('cat'), CATS, T[lang][2]);
+  show();
+}
+$('lang').onclick = () => { lang = lang==='ar' ? 'en' : 'ar'; setup(); };
+$('q').oninput = $('gov').onchange = $('cat').onchange = show;
+setup();
+fetch(URL_ + '/rest/v1/jobs?select=*&order=id.desc', {headers:{apikey:KEY}})
+  .then(r => { if (!r.ok) throw r; return r.json(); })
+  .then(d => { jobs = d; state = 0; show(); })
+  .catch(() => { state = 5; show(); });
 </script>
 </body>
 </html>
