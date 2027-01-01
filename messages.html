@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iraq Jobs - الرسائل</title>
+<style>
+body{font-family:sans-serif;margin:0;padding:12px;background:#f3f6f8;color:#17252a}
+input,button{box-sizing:border-box;width:100%;padding:12px;margin-top:8px;border:1px solid #ccd;border-radius:10px;font-size:16px}
+button{background:#1456b8;color:#fff}
+.card{background:#fff;margin-top:12px;padding:12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.card button{background:#b3261e}
+</style>
+</head>
+<body>
+<h2>الرسائل</h2>
+<form id="login">
+<input id="email" type="email" placeholder="البريد" required>
+<input id="pass" type="password" placeholder="كلمة المرور" required>
+<button>دخول</button>
+</form>
+<div id="list"></div>
+<script>
+const URL_ = 'https://hpmoklovrkbcwyrkocuh.supabase.co';
+const KEY = 'sb_publishable_I1UJkBTPpRbG_34d_AGTXg_8TBGsZpv';
+const $ = id => document.getElementById(id);
+let token = '';
+
+async function api(path, method, body){
+  const headers = {apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=representation'};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const r = await fetch(URL_ + path, {method: method || 'GET', headers, body: body && JSON.stringify(body)});
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.msg || d.message || r.status);
+  return d;
+}
+async function load(){
+  const items = await api('/rest/v1/messages?select=*&order=id.desc');
+  $('list').textContent = items.length ? '' : 'لا توجد رسائل';
+  items.forEach(m => {
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.textContent = m.name + '\n' + (m.contact || 'بدون وسيلة رد') + '\n' +
+      new Date(m.created_at).toLocaleString('ar-IQ') + '\n\n' + m.body;
+    const b = document.createElement('button');
+    b.textContent = 'حذف';
+    b.onclick = async () => {
+      if (!confirm('حذف الرسالة؟')) return;
+      try {
+        await api('/rest/v1/messages?id=eq.' + m.id, 'DELETE');
+        await load();
+      } catch (e) { alert(e.message); }
+    };
+    c.append(b);
+    $('list').append(c);
+  });
+}
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const d = await api('/auth/v1/token?grant_type=password', 'POST', {email: $('email').value.trim(), password: $('pass').value});
+    token = d.access_token;
+    $('login').hidden = true;
+    await load();
+  } catch (err) { alert('خطأ: ' + err.message); }
+};
+</script>
+</body>
+</html>
