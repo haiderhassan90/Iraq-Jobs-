@@ -16,6 +16,47 @@ summary{color:#0b6e4f;margin-top:8px}
 a{color:#0b6e4f}
 </style>
 </head>
+ <div style="padding:0 12px 24px">
+<details class="card">
+<summary id="cTitle"></summary>
+<form id="cForm">
+<input id="cName" maxlength="100" required>
+<input id="cContact" maxlength="100">
+<textarea id="cBody" rows="4" maxlength="2000" required style="box-sizing:border-box;width:100%;margin-top:8px;padding:12px;border:1px solid #ccd;border-radius:10px;font:inherit"></textarea>
+<button id="cSend" style="background:#0b6e4f;color:#fff;width:100%;margin-top:8px;padding:12px"></button>
+<p id="cStatus"></p>
+</form>
+</details>
+</div>
+<script>
+const C = {ar:['تواصل مع الإدارة','الاسم','بريدك أو رقمك للرد (اختياري)','اكتب رسالتك','إرسال','تم إرسال رسالتك','تعذر الإرسال، حاول لاحقاً'],
+           en:['Contact the admin','Name','Your email or phone for a reply (optional)','Write your message','Send','Your message was sent','Could not send, try again later']};
+function contactText(){
+  const t = C[lang];
+  $('cTitle').textContent = t[0];
+  $('cName').placeholder = t[1];
+  $('cContact').placeholder = t[2];
+  $('cBody').placeholder = t[3];
+  $('cSend').textContent = t[4];
+  $('cStatus').textContent = '';
+}
+contactText();
+$('lang').addEventListener('click', contactText);
+$('cForm').onsubmit = async e => {
+  e.preventDefault();
+  $('cSend').disabled = true;
+  try {
+    const r = await fetch(URL_ + '/rest/v1/messages', {method:'POST', headers:{apikey:KEY, 'Content-Type':'application/json'},
+      body: JSON.stringify({name:$('cName').value, contact:$('cContact').value || null, body:$('cBody').value})});
+    if (!r.ok) throw r;
+    $('cForm').reset();
+    $('cStatus').textContent = C[lang][5];
+  } catch (err) {
+    $('cStatus').textContent = C[lang][6];
+  }
+  $('cSend').disabled = false;
+};
+</script>          
 <body>
 <header><h1>Iraq Jobs</h1><button id="lang">English</button></header>
 <main>
