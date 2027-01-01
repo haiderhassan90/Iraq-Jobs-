@@ -8,55 +8,15 @@
 body{font-family:sans-serif;margin:0;background:#f3f6f8;color:#17252a}
 header{background:#0b6e4f;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
 h1{margin:0;font-size:22px}
-input,select{box-sizing:border-box;width:100%;padding:12px;margin-top:8px;border:1px solid #ccd;border-radius:10px;font-size:16px;background:#fff;color:#17252a}
+input,select,textarea{box-sizing:border-box;width:100%;padding:12px;margin-top:8px;border:1px solid #ccd;border-radius:10px;font:16px sans-serif;background:#fff;color:#17252a}
 main{padding:12px}
 .card{background:#fff;margin-top:12px;padding:16px;border-radius:14px}
 button{background:#fff;color:#0b6e4f;border:0;border-radius:8px;padding:8px 14px}
+#cSend{background:#0b6e4f;color:#fff;width:100%;margin-top:8px;padding:12px}
 summary{color:#0b6e4f;margin-top:8px}
 a{color:#0b6e4f}
 </style>
 </head>
- <div style="padding:0 12px 24px">
-<details class="card">
-<summary id="cTitle"></summary>
-<form id="cForm">
-<input id="cName" maxlength="100" required>
-<input id="cContact" maxlength="100">
-<textarea id="cBody" rows="4" maxlength="2000" required style="box-sizing:border-box;width:100%;margin-top:8px;padding:12px;border:1px solid #ccd;border-radius:10px;font:inherit"></textarea>
-<button id="cSend" style="background:#0b6e4f;color:#fff;width:100%;margin-top:8px;padding:12px"></button>
-<p id="cStatus"></p>
-</form>
-</details>
-</div>
-<script>
-const C = {ar:['تواصل مع الإدارة','الاسم','بريدك أو رقمك للرد (اختياري)','اكتب رسالتك','إرسال','تم إرسال رسالتك','تعذر الإرسال، حاول لاحقاً'],
-           en:['Contact the admin','Name','Your email or phone for a reply (optional)','Write your message','Send','Your message was sent','Could not send, try again later']};
-function contactText(){
-  const t = C[lang];
-  $('cTitle').textContent = t[0];
-  $('cName').placeholder = t[1];
-  $('cContact').placeholder = t[2];
-  $('cBody').placeholder = t[3];
-  $('cSend').textContent = t[4];
-  $('cStatus').textContent = '';
-}
-contactText();
-$('lang').addEventListener('click', contactText);
-$('cForm').onsubmit = async e => {
-  e.preventDefault();
-  $('cSend').disabled = true;
-  try {
-    const r = await fetch(URL_ + '/rest/v1/messages', {method:'POST', headers:{apikey:KEY, 'Content-Type':'application/json'},
-      body: JSON.stringify({name:$('cName').value, contact:$('cContact').value || null, body:$('cBody').value})});
-    if (!r.ok) throw r;
-    $('cForm').reset();
-    $('cStatus').textContent = C[lang][5];
-  } catch (err) {
-    $('cStatus').textContent = C[lang][6];
-  }
-  $('cSend').disabled = false;
-};
-</script>          
 <body>
 <header><h1>Iraq Jobs</h1><button id="lang">English</button></header>
 <main>
@@ -64,6 +24,16 @@ $('cForm').onsubmit = async e => {
 <select id="gov"></select>
 <select id="cat"></select>
 <div id="list"></div>
+<details class="card">
+<summary id="cTitle"></summary>
+<form id="cForm">
+<input id="cName" maxlength="100" required>
+<input id="cContact" maxlength="100">
+<textarea id="cBody" rows="4" maxlength="2000" required></textarea>
+<button id="cSend"></button>
+<p id="cStatus"></p>
+</form>
+</details>
 </main>
 <script>
 const URL_ = 'https://hpmoklovrkbcwyrkocuh.supabase.co';
@@ -72,6 +42,8 @@ const GOVS = [['بغداد','Baghdad'],['البصرة','Basra'],['نينوى','N
 const CATS = [['محاسبة','Accounting'],['هندسة','Engineering'],['طب وصحة','Health'],['تعليم','Education'],['تقنية المعلومات','IT'],['مبيعات وتسويق','Sales & Marketing'],['إدارة','Administration'],['سائقين','Drivers'],['أخرى','Other']];
 const T = {ar:['ابحث عن وظيفة أو شركة','كل المحافظات','كل التخصصات','التفاصيل وطريقة التقديم','لا توجد وظائف','تعذر تحميل الوظائف','جاري التحميل...','التقديم: '],
            en:['Search job or company','All governorates','All categories','Details and how to apply','No jobs found','Could not load jobs','Loading...','Apply: ']};
+const C = {ar:['تواصل مع الإدارة','الاسم','بريدك أو رقمك للرد (اختياري)','اكتب رسالتك','إرسال','تم إرسال رسالتك','تعذر الإرسال، حاول لاحقاً'],
+           en:['Contact the admin','Name','Your email or phone for a reply (optional)','Write your message','Send','Your message was sent','Could not send, try again later']};
 const $ = id => document.getElementById(id);
 const esc = s => String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let lang = 'ar', jobs = [], state = 6;
@@ -115,10 +87,31 @@ function setup(){
   $('q').placeholder = T[lang][0];
   options($('gov'), GOVS, T[lang][1]);
   options($('cat'), CATS, T[lang][2]);
+  const c = C[lang];
+  $('cTitle').textContent = c[0];
+  $('cName').placeholder = c[1];
+  $('cContact').placeholder = c[2];
+  $('cBody').placeholder = c[3];
+  $('cSend').textContent = c[4];
+  $('cStatus').textContent = '';
   show();
 }
 $('lang').onclick = () => { lang = lang==='ar' ? 'en' : 'ar'; setup(); };
 $('q').oninput = $('gov').onchange = $('cat').onchange = show;
+$('cForm').onsubmit = async e => {
+  e.preventDefault();
+  $('cSend').disabled = true;
+  try {
+    const r = await fetch(URL_ + '/rest/v1/messages', {method:'POST', headers:{apikey:KEY, 'Content-Type':'application/json'},
+      body: JSON.stringify({name:$('cName').value, contact:$('cContact').value || null, body:$('cBody').value})});
+    if (!r.ok) throw r;
+    $('cForm').reset();
+    $('cStatus').textContent = C[lang][5];
+  } catch (err) {
+    $('cStatus').textContent = C[lang][6];
+  }
+  $('cSend').disabled = false;
+};
 setup();
 fetch(URL_ + '/rest/v1/jobs?select=*&order=id.desc', {headers:{apikey:KEY}})
   .then(r => { if (!r.ok) throw r; return r.json(); })
